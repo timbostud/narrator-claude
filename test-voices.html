@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Voice test</title>
+<!-- Developer page: run `npm run dev`, open /test-voices.html and call
+     run("de-thorsten-high", "Hallo Welt.") in the console. -->
+<body>
+<script type="module">
+import { VoiceBank, voiceById } from "/src/tts/voices.ts";
+import { encodeWav } from "/src/tts/player.ts";
+const bank = new VoiceBank(() => "auto");
+window.run = async (id, text) => {
+  const v = voiceById(id);
+  const t0 = performance.now();
+  const r = await bank.synth(v, text, 1);
+  let peak = 0, sum = 0;
+  for (const x of r.pcm) { peak = Math.max(peak, Math.abs(x)); sum += x * x; }
+  window.lastWav = new Uint8Array(await encodeWav(r.pcm, r.sampleRate).arrayBuffer());
+  return {
+    seconds: r.pcm.length / r.sampleRate, sampleRate: r.sampleRate, peak, rms: Math.sqrt(sum / r.pcm.length),
+    synthMs: r.ms, totalMs: performance.now() - t0, device: bank.clientFor(v).device,
+  };
+};
+window.ok = true;
+</script>
